@@ -20,6 +20,8 @@ import {
   X,
 } from "lucide-react";
 
+import { supabase } from "@/lib/supabase/client";
+
 const departments = [
   "Sales",
   "Quality Assurance",
@@ -98,6 +100,7 @@ export default function CareerPage() {
     setResume(file);
   };
 
+
   const handleSubmit = async (e) => {
     e.preventDefault();
 
@@ -108,35 +111,77 @@ export default function CareerPage() {
 
     setLoading(true);
 
-    const formData = new FormData();
-
-    Object.keys(form).forEach((key) => {
-      formData.append(key, form[key]);
-    });
-
-    formData.append("resume", resume);
-
     try {
-      // Replace this URL with your live API endpoint.
-      const res = await fetch("http://localhost:5000/api/career", {
+      // 1. Upload resume to private Supabase Storage
+      const resumeData = new FormData();
+      resumeData.append("resume", resume);
+
+      const { data: uploadResult, error: uploadError } =
+        await supabase.functions.invoke("upload-career-resume", {
+          body: resumeData,
+        });
+
+      if (uploadError) {
+        throw new Error(uploadError.message || "Resume upload failed.");
+      }
+
+      if (!uploadResult?.success || !uploadResult?.resumeUrl) {
+        throw new Error(uploadResult?.message || "Could not upload your resume.");
+      }
+
+      // 2. Send application details and resume link through Web3Forms
+      const accessKey = process.env.NEXT_PUBLIC_WEB3FORMS_KEY;
+
+      if (!accessKey) {
+        throw new Error("Web3Forms configuration is missing.");
+      }
+
+      const payload = {
+        access_key: accessKey,
+        subject: `New Career Application - ${form.name}`,
+        from_name: "Suneecy Lifecare Careers",
+        email: form.email,
+
+        Name: form.name,
+        Email: form.email,
+        Phone: form.phone,
+        Department: form.department,
+        Position: form.position,
+        Description: form.description || "Not provided",
+        Resume_File: uploadResult.fileName,
+        Resume_Download_Link: uploadResult.resumeUrl,
+      };
+
+      const response = await fetch("https://api.web3forms.com/submit", {
         method: "POST",
-        body: formData,
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify(payload),
       });
 
-      const data = await res.json();
+      const result = await response.json();
 
-      if (res.ok && data.success) {
-        setSubmitted(true);
-        window.scrollTo({ top: 0, behavior: "smooth" });
-      } else {
-        alert(data.message || "Failed to submit application.");
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || "Application email could not be sent.");
       }
+
+      // 3. Show success screen only after both operations succeed
+      setSubmitted(true);
+
+      window.scrollTo({
+        top: 0,
+        behavior: "smooth",
+      });
     } catch (error) {
-      alert("Unable to submit your application. Please try again later.");
+      console.error("Career application error:", error);
+      alert(error.message || "Unable to submit your application. Please try again.");
     } finally {
       setLoading(false);
     }
   };
+
 
   const inputClass =
     "w-full rounded-xl border border-slate-200 bg-white px-4 py-3.5 text-sm text-slate-800 outline-none transition-all duration-300 placeholder:text-slate-400 hover:border-blue-300 focus:border-[#162D97] focus:ring-4 focus:ring-blue-100";
@@ -488,8 +533,8 @@ export default function CareerPage() {
                       }}
                       onClick={() => fileInputRef.current?.click()}
                       className={`group cursor-pointer rounded-2xl border-2 border-dashed p-6 text-center transition-all duration-300 sm:p-8 ${dragging
-                          ? "border-orange-400 bg-orange-50"
-                          : "border-slate-200 bg-slate-50 hover:border-[#162D97] hover:bg-blue-50/50"
+                        ? "border-orange-400 bg-orange-50"
+                        : "border-slate-200 bg-slate-50 hover:border-[#162D97] hover:bg-blue-50/50"
                         }`}
                     >
                       <input
