@@ -399,15 +399,13 @@ export default function GlobalPresenceMap() {
                                                         ? "#22c55e"
                                                         : "#E8EDF5";
 
-                                            const hoverCountry =
-                                                country ||
-                                                (isOffice
-                                                    ? {
-                                                        country_name: "India",
-                                                        iso_a2: "IN",
-                                                        status: "office",
-                                                    }
-                                                    : null);
+                                            const hoverCountry = isOffice
+                                                ? {
+                                                    country_name: "India",
+                                                    iso_a2: "IN",
+                                                    status: "office",
+                                                }
+                                                : country;
 
                                             return (
                                                 <path
