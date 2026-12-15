@@ -65,10 +65,7 @@ export default function Formulations() {
               {/* Hover background */}
               <div className="absolute inset-0 bg-gradient-to-br from-[#EAF7FF] to-white opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
 
-              {/* Number */}
-              <span className="absolute right-4 top-3 text-[11px] font-bold tracking-widest text-slate-300 transition-colors group-hover:text-orange-400">
-                {String(index + 1).padStart(2, "0")}
-              </span>
+              
 
               {/* Icon container */}
               <div className="relative flex h-[82px] w-[82px] shrink-0 items-center justify-center rounded-2xl bg-[#EAF7FF] transition-all duration-300 group-hover:bg-white group-hover:shadow-md sm:h-[90px] sm:w-[90px]">

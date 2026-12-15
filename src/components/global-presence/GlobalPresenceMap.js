@@ -280,11 +280,11 @@ export default function GlobalPresenceMap() {
 
                         {/* Map header */}
 
-                            <div className="mx-auto p-6">
-                                <h3 className="mt-2 text-4xl text-center mx-auto font-bold text-[#162D97]">
-                                    {settings.title}
-                                </h3>
-                            </div>
+                        <div className="mx-auto p-6">
+                            <h3 className="mt-2 text-4xl text-center mx-auto font-bold text-[#162D97]">
+                                {settings.title}
+                            </h3>
+                        </div>
 
                         {/* Legend */}
                         <div className="relative z-10 flex flex-wrap items-center justify-center gap-x-7 gap-y-4 border-b border-slate-100 bg-[#FBFCFF] px-5 py-6">
@@ -418,8 +418,8 @@ export default function GlobalPresenceMap() {
                                                     strokeWidth={isHovered ? "2.2" : "1"}
                                                     strokeLinejoin="round"
                                                     className={`transition-[fill,stroke-width,opacity] duration-200 ${isActive
-                                                            ? "cursor-pointer hover:brightness-110"
-                                                            : ""
+                                                        ? "cursor-pointer hover:brightness-110"
+                                                        : ""
                                                         }`}
                                                     style={{
                                                         filter: isHovered

@@ -218,7 +218,7 @@ export default function Footer() {
 
               {/* ADDRESS */}
               <a
-                href="https://www.google.com/maps/search/?api=1&query=421+Golden+Plaza+Nikol+Ahmedabad+Gujarat+380049"
+                href="https://maps.app.goo.gl/Z9vCkY2GR7Qw2Dei7"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="group flex gap-4 rounded-2xl border border-blue-100 bg-white p-4 transition-all duration-300 hover:-translate-y-1 hover:border-blue-200 hover:shadow-lg hover:shadow-blue-900/5"

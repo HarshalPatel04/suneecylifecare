@@ -69,7 +69,7 @@ export default function Services() {
       <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Heading */}
         <div className="mx-auto mb-12 max-w-2xl text-center">
-         
+
 
           <h2 className="text-3xl font-extrabold tracking-tight text-[#162D97] sm:text-4xl lg:text-5xl">
             Pharmaceutical Export
@@ -91,10 +91,7 @@ export default function Services() {
               key={item.title}
               className="group relative flex h-full flex-col overflow-hidden rounded-[26px] border border-[#DCEEFF] bg-white p-6 shadow-[0_5px_25px_rgba(22,45,151,0.04)] transition-all duration-500 hover:-translate-y-2 hover:border-[#162D97] hover:bg-[#162D97] hover:shadow-[0_20px_45px_rgba(22,45,151,0.18)] sm:p-7 lg:p-8"
             >
-              {/* Card number */}
-              <span className="absolute right-6 top-5 text-xs font-bold tracking-widest text-slate-200 transition-colors duration-300 group-hover:text-white/30">
-                {String(index + 1).padStart(2, "0")}
-              </span>
+
 
               {/* Icon */}
               <div className="relative mb-6 flex h-[88px] w-[88px] items-center justify-center rounded-[22px] text-center mx-auto bg-[#EAF7FF] transition-all duration-500 group-hover:bg-white/10">

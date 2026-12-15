@@ -27,6 +27,42 @@ import thankYouImg from "@/assets/images/Group 126.png";
 import like from "@/assets/icons/like.png";
 import countries from "@/data/countries";
 
+import isoCountries from "i18n-iso-countries";
+import enLocale from "i18n-iso-countries/langs/en.json";
+import { getCountryCallingCode } from "libphonenumber-js";
+
+const countryAliases = {
+  "United States": ["USA", "US", "America"],
+  "United Kingdom": ["UK", "GB", "Britain"],
+  "United Arab Emirates": ["UAE", "AE", "Emirates"],
+  "India": ["IND", "IN"],
+  "Australia": ["AUS"],
+  "Canada": ["CAN"],
+  "New Zealand": ["NZ"],
+  "South Africa": ["SA"],
+  "Saudi Arabia": ["KSA"],
+  "Germany": ["DE"],
+};
+
+const filterCountries = (search) => {
+  const query = search.trim().toLowerCase();
+
+  if (!query) return countries;
+
+  return countries.filter((country) => {
+    const nameMatches = country.toLowerCase().includes(query);
+
+    const aliasMatches = (countryAliases[country] || []).some(
+      (alias) => alias.toLowerCase().includes(query)
+    );
+
+    return nameMatches || aliasMatches;
+  });
+};
+
+
+isoCountries.registerLocale(enLocale);
+
 const contactDetails = [
   {
     title: "Email Us",
@@ -47,7 +83,7 @@ const contactDetails = [
     title: "Visit Us",
     subtitle: "Our corporate office",
     value: "421, Golden Plaza, Nr. Amar Jawan Circle, Nikol, Ahmedabad, Gujarat 380049, India.",
-    href: "https://www.google.com/maps/place/Suneecy+Lifecare+Private+Limited/@23.0439529,72.6719094,15z/data=!4m10!1m2!2m1!1s421+Golden+Plaza+Nikol+Ahmedabad!3m6!1s0x395e870058022051:0x31a96a4f227c4c3f!8m2!3d23.0397806!4d72.6754826!15sCiA0MjEgR29sZGVuIFBsYXphIE5pa29sIEFobWVkYWJhZFoiIiA0MjEgZ29sZGVuIHBsYXphIG5pa29sIGFobWVkYWJhZJIBEGNvcnBvcmF0ZV9vZmZpY2WaAURDaTlEUVVsUlFVTnZaRU5vZEhsalJqbHZUMjFvZGxZemFERmtWazVWVTFaV1ZGcEZOVFpUTVZWNVkycEdNbFpzUlJBQuABAPoBBAgAECY!16s%2Fg%2F11ym12d90j?entry=ttu",
+    href: "https://maps.app.goo.gl/Z9vCkY2GR7Qw2Dei7",
     icon: MapPin,
   },
 ];
@@ -55,9 +91,27 @@ const contactDetails = [
 const inputClass =
   "w-full rounded-xl border border-slate-200 bg-white px-4 py-3.5 text-sm text-slate-800 outline-none transition-all duration-300 placeholder:text-slate-400 hover:border-blue-300 focus:border-[#162D97] focus:ring-4 focus:ring-blue-100";
 
+function getDialCode(countryName) {
+  if (!countryName) return "";
+
+  const isoCode = isoCountries.getAlpha2Code(countryName, "en");
+
+  if (!isoCode) return "";
+
+  try {
+    return `+${getCountryCallingCode(isoCode)}`;
+  } catch {
+    return "";
+  }
+}
+
 export default function ContactPage() {
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  const [countrySearch, setCountrySearch] = useState("");
+  const [showCountries, setShowCountries] = useState(false);
 
   const [form, setForm] = useState({
     company: "",
@@ -68,40 +122,81 @@ export default function ContactPage() {
   });
 
   const [phone, setPhone] = useState("");
+  const [phoneCode, setPhoneCode] = useState("");
 
   const updateForm = (e) => {
+    const { name, value } = e.target;
+
     setForm((prev) => ({
       ...prev,
-      [e.target.name]: e.target.value,
+      [name]: value,
     }));
+
+    if (name === "country") {
+      setPhoneCode(getDialCode(value));
+    }
   };
+
+
+
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
     setLoading(true);
+    setError("");
 
     try {
-      // Replace with your production API URL before deployment.
-      const res = await fetch("http://localhost:5000/api/contact", {
+      const accessKey = process.env.NEXT_PUBLIC_WEB3FORMS_KEY;
+
+      if (!accessKey) {
+        throw new Error("Contact form configuration is missing.");
+      }
+
+      const payload = {
+        access_key: accessKey,
+        subject: `New Contact Enquiry - ${form.name}`,
+        from_name: "Suneecy Lifecare Website",
+        email: form.email,
+        Company: form.company,
+        Name: form.name,
+        Country: form.country,
+        Phone: `${phoneCode} ${phone}`.trim(),
+        Message: form.message,
+        botcheck: "",
+      };
+
+      const res = await fetch("https://api.web3forms.com/submit", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, phone }),
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify(payload),
       });
 
       const data = await res.json();
 
-      if (res.ok && data.success) {
-        setSubmitted(true);
-        window.scrollTo({ top: 0, behavior: "smooth" });
-      } else {
-        alert(data.message || "Something went wrong. Please try again.");
+      if (!res.ok || !data.success) {
+        throw new Error(data.message || "Unable to send your enquiry.");
       }
+
+      setSubmitted(true);
+
+      window.scrollTo({
+        top: 0,
+        behavior: "smooth",
+      });
     } catch (err) {
-      alert("Unable to connect to the server. Please try again later.");
+      console.error("Contact form error:", err);
+      setError(
+        err.message || "Unable to send your enquiry. Please try again."
+      );
     } finally {
       setLoading(false);
     }
   };
+
 
   return (
     <main className="overflow-hidden bg-white">
@@ -234,7 +329,7 @@ export default function ContactPage() {
         <div className="mx-auto max-w-7xl">
 
           <div className="mb-12 text-center">
-          
+
 
             <h2 className="mt-3 text-3xl font-bold text-[#162D97] sm:text-4xl">
               Send Us a Message
@@ -325,6 +420,14 @@ export default function ContactPage() {
               {!submitted ? (
                 <form onSubmit={handleSubmit} className="space-y-6">
 
+                  <input
+                    type="checkbox"
+                    name="botcheck"
+                    className="hidden"
+                    tabIndex={-1}
+                    autoComplete="off"
+                  />
+
                   <div>
                     <h3 className="text-xl font-bold text-slate-800">
                       Enquiry Form
@@ -367,36 +470,97 @@ export default function ContactPage() {
                     </div>
 
                     {/* COUNTRY */}
-                    <div>
+
+                    {/* COUNTRY AUTOCOMPLETE */}
+                    <div className="relative">
                       <label className="mb-2 block text-sm font-semibold text-slate-700">
                         Country <span className="text-orange-500">*</span>
                       </label>
 
-                      <div className="relative">
-                        <select
-                          required
-                          name="country"
-                          className={`${inputClass} appearance-none pr-10`}
-                          value={form.country}
-                          onChange={updateForm}
-                        >
-                          <option value="">Select Country</option>
-                          {countries.map((country, index) => (
-                            <option key={`${country}-${index}`} value={country}>
-                              {country}
-                            </option>
-                          ))}
-                        </select>
+                      <input
+                        required
+                        type="text"
+                        value={countrySearch}
+                        placeholder="Search country..."
+                        className={inputClass}
+                        autoComplete="off"
+                        onFocus={() => setShowCountries(true)}
+                        onChange={(e) => {
+                          setCountrySearch(e.target.value);
+                          setShowCountries(true);
 
-                        <ChevronDown
-                          size={17}
-                          className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-slate-400"
+                          setForm((prev) => ({
+                            ...prev,
+                            country: "",
+                          }));
+
+                          setPhoneCode("");
+                        }}
+                      />
+
+                      {showCountries && (
+                        <div className="absolute left-0 right-0 top-full z-50 mt-2 max-h-60 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-xl">
+                          {filterCountries(countrySearch).length > 0 ? (
+                            filterCountries(countrySearch).map((country) => (
+                              <button
+                                key={country}
+                                type="button"
+                                onClick={() => {
+                                  setForm((prev) => ({
+                                    ...prev,
+                                    country,
+                                  }));
+
+                                  setCountrySearch(country);
+                                  setPhoneCode(getDialCode(country));
+                                  setShowCountries(false);
+                                }}
+                                className="w-full px-4 py-3 text-left text-sm text-slate-700 transition hover:bg-blue-50 hover:text-[#162D97]"
+                              >
+                                {country}
+                              </button>
+                            ))
+                          ) : (
+                            <p className="px-4 py-3 text-sm text-slate-400">
+                              No countries found.
+                            </p>
+                          )}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* PHONE */}
+                    <div>
+                      <label className="mb-2 block text-sm font-semibold text-slate-700">
+                        Phone Number <span className="text-orange-500">*</span>
+                      </label>
+
+                      <div className="flex w-full overflow-hidden rounded-xl border border-slate-200 bg-white transition-all hover:border-blue-300 focus-within:border-[#162D97] focus-within:ring-4 focus-within:ring-blue-100">
+
+                        {/* Country calling code */}
+                        <div className="flex min-w-[75px] items-center justify-center border-r border-slate-200 bg-[#F6FBFF] px-3 text-sm font-bold text-[#162D97]">
+                          {phoneCode || "+91"}
+                        </div>
+
+                        {/* Phone number */}
+                        <input
+                          required
+                          type="tel"
+                          value={phone}
+                          onChange={(e) => setPhone(e.target.value.replace(/[^\d\s()-]/g, ""))}
+                          placeholder="Enter phone number"
+                          className="min-w-0 flex-1 bg-transparent px-4 py-3.5 text-sm text-slate-800 outline-none placeholder:text-slate-400"
                         />
+
                       </div>
+
+                      <p className="mt-2 text-xs text-slate-400">
+                        Country code automatically updates when you select a country.
+                      </p>
                     </div>
 
                     {/* EMAIL */}
-                    <div className="sm:col-span-2">
+                    <div>
                       <label className="mb-2 block text-sm font-semibold text-slate-700">
                         Email Address <span className="text-orange-500">*</span>
                       </label>
@@ -426,6 +590,12 @@ export default function ContactPage() {
                       />
                     </div>
                   </div>
+
+                  {error && (
+                    <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
+                      {error}
+                    </div>
+                  )}
 
                   <button
                     type="submit"
@@ -497,6 +667,10 @@ export default function ContactPage() {
                         message: "",
                       });
                       setPhone("");
+                      setCountrySearch("");
+                      setShowCountries(false);
+                      setPhoneCode("");
+                      setPhoneCode("");
                     }}
                     className="mt-8 rounded-full border border-blue-200 px-6 py-3 text-sm font-semibold text-[#162D97] transition-all hover:border-orange-400 hover:bg-orange-50 hover:text-orange-600"
                   >
@@ -519,7 +693,7 @@ export default function ContactPage() {
         <div className="mx-auto max-w-7xl">
 
           <div className="mb-12 text-center">
-           
+
 
             <h2 className="mt-3 text-3xl font-bold text-[#162D97] sm:text-4xl">
               Reach Out To Us
@@ -570,11 +744,11 @@ export default function ContactPage() {
                       {item.value}
                     </p>
 
-                      {item.secondary && (
-                        <p className="mt-1 text-sm text-center font-semibold text-[#162D97]">
-                          {item.secondary}
-                        </p>
-                      )}
+                    {item.secondary && (
+                      <p className="mt-1 text-sm text-center font-semibold text-[#162D97]">
+                        {item.secondary}
+                      </p>
+                    )}
 
                     <div className="mt-7 h-1 w-10 rounded-full mx-auto bg-orange-400 transition-all duration-300 group-hover:w-20" />
 
